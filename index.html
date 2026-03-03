@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Обучение Python | Кружок "Основы Python"</title>
+    
+    <!-- Подключаем Skulpt для запуска Python -->
+    <script src="https://skulpt.org/js/skulpt.min.js" type="text/javascript"></script>
+    <script src="https://skulpt.org/js/skulpt-stdlib.js" type="text/javascript"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <style>
+        /* Используем предоставленные цвета */
+        :root {
+            --color-primary: #584de1;
+            --color-blue-bell: #AAAEE1;
+            --color-turquoise: #cdeaf3;
+            --color-orange: #e68444;
+            --color-text: #333333;
+            --color-white: #ffffff;
+            --color-dark-bg: #1a1a2e;
+            --color-dark-secondary: #16213e;
+        }
+
+        /* Базовые стили */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--color-dark-bg);
+            color: var(--color-text);
+        }
+
+        /* Основной контейнер */
+        .container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            grid-template-rows: auto 1fr;
+            min-height: 100vh;
+            transition: all 0.3s ease;
+        }
+
+        /* Левое меню - ОБНОВЛЕННОЕ */
+        .lessons-sidebar {
+            grid-column: 1;
+            grid-row: 1 / span 2;
+            background: linear-gradient(135deg, #584de1 0%, #AAAEE1 100%);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.2);
+        }
+
+        .lessons-sidebar h3 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        /* Заголовок модуля */
+        .module {
+            margin-bottom: 25px;
+        }
+        
+        .module-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 0;
+            border-bottom: 2px solid #e68444;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .module-header:hover {
+            opacity: 0.9;
+        }
+        
+        .module-header h3 {
+            font-size: 1rem;
+            color: white;
+            flex: 1;
+            margin: 0;
+        }
+        
+        .module-badge {
+            background-color: #e68444;
+            color: white;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+        
+        .module-content {
+            padding-left: 10px;
+        }
+        
+        .module-content.collapsed {
+            display: none;
+        }
+
+        /* Список уроков */
+        .lessons-list {
+            list-style: none;
+            margin-top: 10px;
+        }
+
+        .lessons-list li {
+            margin-bottom: 8px;
+        }
+        
+        .lesson-number {
+            display: inline-block;
+            width: 26px;
+            height: 26px;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 26px;
+            font-size: 0.8rem;
+            margin-right: 10px;
+            transition: all 0.3s;
+        }
+
+        .lessons-list a {
+            color: rgba(255, 255, 255, 0.9);
+            text-decoration: none;
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .lessons-list a:hover {
+            background-color: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+
+        .lessons-list a:hover .lesson-number {
+            background-color: #e68444;
+            color: white;
+        }
+
+        .lessons-list a.active {
+            background: linear-gradient(135deg, #e68444 0%, #584de1 100%);
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .lessons-list a.active .lesson-number {
+            background-color: white;
+            color: #584de1;
+        }
+
+        /* Иконка замка для заблокированных уроков */
+        .lock-icon {
+            margin-left: auto;
+            font-size: 14px;
+            color: #e68444;
+        }
+
+        /* Стили для заблокированных уроков */
+        .lessons-list a[style*="pointer-events: none"] {
+            opacity: 0.5;
+            position: relative;
+        }
+
+        .lessons-list a[style*="pointer-events: none"]:hover::after {
+            content: attr(title);
+            position: absolute;
+            left: 0;
+            top: 100%;
+            background-color: #e68444;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 1000;
+        }
+
+        /* Прогресс */
+        .progress-container {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+        
+        .progress-bar-bg {
+            height: 8px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #584de1, #e68444);
+            width: 0%;
+            transition: width 0.3s;
+            border-radius: 4px;
+        }
+
+        /* Кнопка сброса */
+        .reset-btn {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .reset-btn button {
+            background: none;
+            border: 1px solid #e68444;
+            color: #e68444;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .reset-btn button:hover {
+            background-color: #e68444;
+            color: white;
+        }
+
+        /* Кнопка для открытия меню на мобильных */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            z-index: 100;
+            background-color: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        /* Затемнение фона при открытом меню на мобильных */
+        .menu-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 98;
+        }
+
+        /* Верхняя панель */
+        .top-bar {
+            grid-column: 2;
+            grid-row: 1;
+            background-color: var(--color-white);
+            padding: 15px 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* Контент */
+        .content-area {
+            grid-column: 2;
+            grid-row: 2;
+            background-color: var(--color-white);
+            margin: 20px;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow-y: auto;
+        }
+
+        /* Навигация */
+        .nav-menu {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 8px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: var(--color-text);
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .nav-btn.active {
+            background-color: var(--color-primary);
+            color: white;
+        }
+
+        .nav-btn:hover {
+            background-color: var(--color-turquoise);
+        }
+
+        /* Теория и практика */
+        .theory-section, .practice-section {
+            display: none;
+        }
+
+        .theory-section.active, .practice-section.active {
+            display: block;
+        }
+
+        .content-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--color-turquoise);
+        }
+
+        .content-header h2 {
+            color: var(--color-text);
+        }
+
+        .code-block {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+            overflow-x: auto;
+        }
+
+        .practice-task {
+            background-color: var(--color-white);
+            border: 1px solid var(--color-turquoise);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .task-header {
+            background-color: var(--color-turquoise);
+            padding: 15px;
+            border-bottom: 1px solid var(--color-blue-bell);
+        }
+
+        .task-badge {
+            background-color: var(--color-primary);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .task-content {
+            padding: 20px;
+        }
+
+        /* Поля для кода */
+        textarea {
+            width: 100%;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            border: 2px solid var(--color-turquoise);
+            border-radius: 4px;
+            background-color: #fafafa;
+            resize: vertical;
+            font-size: 14px;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+        }
+
+        .output-area {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #1e1e1e;
+            color: #fff;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            min-height: 60px;
+            white-space: pre-wrap;
+            font-size: 14px;
+        }
+
+        .run-btn {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background-color: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            width: auto;
+            transition: all 0.3s;
+        }
+
+        .run-btn:hover {
+            background-color: #4a3fd1;
+        }
+
+        .info-box {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--color-primary);
+            background-color: var(--color-turquoise);
+        }
+
+        /* Стили для тестов */
+        .test-section {
+            margin-top: 40px;
+            padding: 20px;
+            background-color: var(--color-turquoise);
+            border-radius: 8px;
+            border: 2px solid var(--color-primary);
+        }
+
+        .test-question {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: var(--color-white);
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .test-question:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .test-question input[type="radio"] {
+            margin-right: 10px;
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            accent-color: var(--color-primary);
+        }
+
+        .test-question label {
+            cursor: pointer;
+            display: inline-block;
+            padding: 5px 0;
+            font-size: 15px;
+        }
+
+        .test-question label:hover {
+            color: var(--color-primary);
+        }
+
+        /* Стили для модальных окон */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: var(--color-white);
+            width: 90%;
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            border-top: 4px solid var(--color-primary);
+        }
+
+        .modal-content h3 {
+            margin-bottom: 20px;
+            color: var(--color-text);
+            font-size: 1.5rem;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid var(--color-turquoise);
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .modal-content input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+            min-width: 100px;
+            padding: 12px;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        /* Стили для заглушки неавторизованного доступа */
+        .restricted-content {
+            text-align: center;
+            padding: 40px 20px;
+            background-color: var(--color-turquoise);
+            border-radius: 12px;
+            color: var(--color-text);
+            border: 2px solid var(--color-primary);
+        }
+
+        .restricted-content h2 {
+            font-size: clamp(24px, 5vw, 32px);
+            margin-bottom: 15px;
+        }
+
+        .restricted-content p {
+            font-size: clamp(14px, 4vw, 18px);
+            margin-bottom: 25px;
+            opacity: 0.9;
+        }
+
+        .restricted-content button {
+            margin: 5px;
+            padding: 12px 24px;
+            font-size: 16px;
+        }
+
+        /* Информация о курсе */
+        .course-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .course-image {
+            width: 50px;
+            height: 50px;
+            background-color: var(--color-primary);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 30px;
+        }
+
+        .course-info h1 {
+            font-size: clamp(18px, 4vw, 24px);
+            color: var(--color-text);
+        }
+
+        /* Адаптивность для мобильных устройств */
+        @media screen and (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .lessons-sidebar {
+                position: fixed;
+                top: 0;
+                left: -280px;
+                width: 280px;
+                height: 100vh;
+                z-index: 99;
+                background: linear-gradient(135deg, #584de1 0%, #AAAEE1 100%);
+            }
+
+            .lessons-sidebar.open {
+                left: 0;
+            }
+
+            .menu-overlay.active {
+                display: block;
+            }
+
+            .top-bar {
+                grid-column: 1;
+                padding: 15px 15px 15px 70px;
+            }
+
+            .content-area {
+                grid-column: 1;
+                margin: 15px;
+                padding: 15px;
+            }
+
+            .nav-menu {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .nav-btn {
+                flex: 1;
+                text-align: center;
+                padding: 10px;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 30px auto;
+                padding: 20px;
+            }
+
+            .test-question {
+                padding: 12px;
+            }
+
+            .test-question label {
+                font-size: 14px;
+            }
+
+            .test-question input[type="radio"] {
+                width: 20px;
+                height: 20px;
+            }
+
+            .code-block pre {
+                font-size: 12px;
+            }
+
+            textarea {
+                font-size: 14px;
+                padding: 10px;
+            }
+
+            .output-area {
+                font-size: 12px;
+                padding: 10px;
+            }
+
+            .run-btn {
+                width: 100%;
+                padding: 15px;
+            }
+
+            .restricted-content button {
+                width: 100%;
+                margin: 5px 0;
+            }
+
+            #user-info {
+                flex-wrap: wrap;
+                justify-content: center;
+                width: 100%;
+            }
+
+            #auth-buttons {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                width: 100%;
+            }
+
+            #auth-buttons button {
+                flex: 1;
+                min-width: 120px;
+            }
+        }
+
+        /* Для очень маленьких экранов */
+        @media screen and (max-width: 480px) {
+            .top-bar {
+                padding: 10px 10px 10px 60px;
+            }
+
+            .course-image {
+                width: 40px;
+                height: 40px;
+                font-size: 24px;
+            }
+
+            .nav-btn {
+                font-size: 14px;
+                padding: 8px;
+            }
+
+            .content-area {
+                margin: 10px;
+                padding: 12px;
+            }
+
+            .test-section {
+                padding: 15px;
+            }
+
+            .test-question {
+                padding: 10px;
+            }
+
+            .modal-content {
+                padding: 15px;
+            }
+
+            .modal-content input {
+                padding: 10px;
+                font-size: 14px;
+            }
+
+            .modal-buttons button {
+                padding: 10px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Кнопка для открытия меню на мобильных -->
+    <button class="menu-toggle" onclick="toggleMobileMenu()">☰</button>
+    
+    <!-- Затемнение фона при открытом меню -->
+    <div class="menu-overlay" onclick="closeMobileMenu()"></div>
+
+    <div class="container">
+        <!-- Левое меню - с обновленным дизайном -->
+        <aside class="lessons-sidebar" id="mobile-menu">
+            <h3>🐍 Python для подростков</h3>
+            
+            <!-- Модуль 1 -->
+            <div class="module">
+                <div class="module-header" onclick="toggleModule(this)">
+                    <span>📘</span>
+                    <h3>Модуль 1: Основы программирования</h3>
+                    <span class="module-badge">6 занятий</span>
+                </div>
+                <div class="module-content">
+                    <ul class="lessons-list" id="lessons-list-module1">
+                        <!-- Уроки будут загружены динамически -->
+                        <li style="text-align: center; color: rgba(255,255,255,0.7);">Загрузка уроков...</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Прогресс (будет виден только авторизованным) -->
+            <div class="progress-container" id="progress-container" style="display: none;">
+                <div class="progress-stats">
+                    <span>Прогресс курса</span>
+                    <span id="progress-text">0/30</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progress-bar" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- Кнопка сброса прогресса (будет видна только авторизованным) -->
+            <div class="reset-btn" id="reset-btn" style="display: none;">
+                <button onclick="resetProgress()">🔄 Сбросить прогресс</button>
+            </div>
+        </aside>
+
+        <!-- Верхняя панель -->
+        <header class="top-bar">
+            <div class="course-info">
+                <div class="course-image">🐍</div>
+                <h1>Python для подростков</h1>
+            </div>
+            
+            <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+                <!-- Блок пользователя -->
+                <div id="user-info" style="display: none; align-items: center; gap: 10px;">
+                    <span id="user-name" style="color: var(--color-text); font-weight: bold;">Гость</span>
+                    <span id="user-email" style="color: var(--color-text); font-size: 14px;"></span>
+                    <button onclick="logout()" class="nav-btn" style="padding: 5px 10px; background-color: var(--color-orange); color: white;">Выйти</button>
+                </div>
+                
+                <!-- Блок входа -->
+                <div id="auth-buttons">
+                    <button onclick="showLoginModal()" class="nav-btn">🔑 Войти</button>
+                    <button onclick="showRegisterModal()" class="nav-btn" style="background-color: var(--color-primary); color: white;">📝 Регистрация</button>
+                </div>
+                
+                <div class="nav-menu">
+                    <button class="nav-btn active" id="theory-btn" onclick="switchTab('theory')">📖 Теория</button>
+                    <button class="nav-btn" id="practice-btn" onclick="switchTab('practice')">💻 Практика</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Контент -->
+        <main class="content-area">
+            <!-- Теория -->
+            <div id="theory-content" class="theory-section active">
+                <div class="content-header">
+                    <h2 id="theory-title">Добро пожаловать!</h2>
+                </div>
+                <div class="content-body" id="theory-body">
+                    <div class="restricted-content">
+                        <h2>🔒 Доступ к урокам ограничен</h2>
+                        <p>Чтобы начать обучение, пожалуйста, войдите или зарегистрируйтесь</p>
+                        <button onclick="showLoginModal()" class="run-btn" style="background-color: var(--color-orange);">🔑 Войти</button>
+                        <button onclick="showRegisterModal()" class="run-btn" style="background-color: var(--color-primary);">📝 Регистрация</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Практика -->
+            <div id="practice-content" class="practice-section">
+                <div class="content-header">
+                    <h2 id="practice-title">Добро пожаловать!</h2>
+                </div>
+                <div class="content-body" id="practice-body">
+                    <div class="restricted-content">
+                        <h2>🔒 Доступ к урокам ограничен</h2>
+                        <p>Чтобы начать обучение, пожалуйста, войдите или зарегистрируйтесь</p>
+                        <button onclick="showLoginModal()" class="run-btn" style="background-color: var(--color-orange);">🔑 Войти</button>
+                        <button onclick="showRegisterModal()" class="run-btn" style="background-color: var(--color-primary);">📝 Регистрация</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Модальное окно входа -->
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <h3>🔑 Вход в систему</h3>
+            <input type="email" id="login-email" placeholder="Email">
+            <input type="password" id="login-password" placeholder="Пароль">
+            <div class="modal-buttons">
+                <button onclick="closeModals()" class="nav-btn">Отмена</button>
+                <button onclick="login()" class="run-btn" style="background-color: var(--color-primary);">Войти</button>
+            </div>
+            <div id="login-error" class="error-message"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно регистрации -->
+    <div id="register-modal" class="modal">
+        <div class="modal-content">
+            <h3>📝 Регистрация</h3>
+            <input type="text" id="register-name" placeholder="Имя пользователя">
+            <input type="email" id="register-email" placeholder="Email">
+            <input type="password" id="register-password" placeholder="Пароль (минимум 6 символов)">
+            <div class="modal-buttons">
+                <button onclick="closeModals()" class="nav-btn">Отмена</button>
+                <button onclick="register()" class="run-btn" style="background-color: var(--color-primary);">Зарегистрироваться</button>
+            </div>
+            <div id="register-error" class="error-message"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно "Требуется вход" -->
+    <div id="login-required-modal" class="modal">
+        <div class="modal-content" style="text-align: center;">
+            <span style="font-size: 50px; display: block; margin-bottom: 20px;">🔒</span>
+            <h3 style="color: var(--color-text); margin-bottom: 15px;">Требуется регистрация</h3>
+            <p style="color: var(--color-text); margin-bottom: 20px;">Чтобы просматривать уроки, нужно войти или зарегистрироваться</p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button onclick="showLoginModal(); closeLoginRequiredModal()" class="run-btn" style="background-color: var(--color-primary);">Войти</button>
+                <button onclick="showRegisterModal(); closeLoginRequiredModal()" class="run-btn" style="background-color: var(--color-primary);">Регистрация</button>
+                <button onclick="closeLoginRequiredModal()" class="nav-btn">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Config - ЗАМЕНИТЕ НА СВОИ ДАННЫЕ
+        const firebaseConfig = { 
+            apiKey: "AIzaSyAhGLkrlwCY35ZNW1TX9weoFHyIwghhrAc", 
+            authDomain: "python-99849.firebaseapp.com", 
+            projectId: "python-99849", 
+            storageBucket: "python-99849.firebasestorage.app", 
+            messagingSenderId: "1016897190553", 
+            appId: "1:1016897190553:web:ed68ccadac6370c155d608" 
+        };
+
+        // Инициализация Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Текущий пользователь
+        let currentUser = null;
+
+        // Хранилище результатов тестов
+        const testResults = JSON.parse(localStorage.getItem('python_course_tests')) || {};
+
+        // Кэш уроков
+        const lessonsCache = {};
+
+        // Функции для мобильного меню
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const overlay = document.querySelector('.menu-overlay');
+            menu.classList.toggle('open');
+            overlay.classList.toggle('active');
+        }
+
+        function closeMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const overlay = document.querySelector('.menu-overlay');
+            menu.classList.remove('open');
+            overlay.classList.remove('active');
+        }
+
+        // Переключение вкладок
+        function switchTab(tabName) {
+            document.getElementById('theory-content').classList.remove('active');
+            document.getElementById('practice-content').classList.remove('active');
+            document.getElementById('theory-btn').classList.remove('active');
+            document.getElementById('practice-btn').classList.remove('active');
+            
+            if (tabName === 'theory') {
+                document.getElementById('theory-content').classList.add('active');
+                document.getElementById('theory-btn').classList.add('active');
+            } else {
+                document.getElementById('practice-content').classList.add('active');
+                document.getElementById('practice-btn').classList.add('active');
+            }
+            
+            closeMobileMenu();
+        }
+
+        // Сворачивание модулей
+        function toggleModule(header) {
+            header.nextElementSibling.classList.toggle('collapsed');
+        }
+
+        // Функция для запуска Python кода
+        function runPythonCode(code, outputId) {
+            const outputDiv = document.getElementById(outputId);
+            outputDiv.innerHTML = '⏳ Выполняется...';
+            
+            let output = '';
+            
+            function outf(text) {
+                output += text;
+                outputDiv.innerHTML = output;
+            }
+            
+            function inputfun(prompt) {
+                let answer = window.prompt(prompt);
+                if (answer === null) answer = '';
+                outf(prompt + answer + '\n');
+                return answer;
+            }
+            
+            function builtinRead(x) {
+                if (Sk.builtinFiles === undefined || Sk.builtinFiles["files"][x] === undefined)
+                    throw "File not found: '" + x + "'";
+                return Sk.builtinFiles["files"][x];
+            }
+            
+            Sk.configure({
+                output: outf,
+                read: builtinRead,
+                inputfun: inputfun,
+                inputfunTakesPrompt: true,
+                __future__: Sk.python3
+            });
+            
+            output = '';
+            outputDiv.innerHTML = '';
+            
+            Sk.misceval.asyncToPromise(function() {
+                return Sk.importMainWithBody("<stdin>", false, code, true);
+            }).then(function(mod) {
+                output += '\n\n✅ Программа завершена!';
+                outputDiv.innerHTML = output;
+            }, function(err) {
+                console.error("Skulpt error:", err);
+                
+                let errorMsg = err.toString();
+                
+                if (errorMsg.includes("NameError")) {
+                    errorMsg = "❌ Ошибка: имя не найдено. Проверь, правильно ли ты написал название переменной или функции.";
+                } else if (errorMsg.includes("SyntaxError")) {
+                    errorMsg = "❌ Ошибка синтаксиса. Проверь кавычки, скобки и двоеточия.";
+                } else if (errorMsg.includes("TypeError")) {
+                    errorMsg = "❌ Ошибка типа данных. Нельзя складывать строки с числами без преобразования.";
+                } else if (errorMsg.includes("IndentationError")) {
+                    errorMsg = "❌ Ошибка отступов. Проверь пробелы перед строками.";
+                } else if (errorMsg.includes("EOF")) {
+                    errorMsg = "❌ Не хватает закрывающей скобки или кавычки.";
+                }
+                
+                output += '\n' + errorMsg;
+                outputDiv.innerHTML = output;
+            });
+        }
+
+        // ===== ФУНКЦИИ ДЛЯ ЗАГРУЗКИ УРОКОВ ИЗ ФАЙЛОВ =====
+
+        // Загрузка списка уроков
+        async function loadLessonsList() {
+            try {
+                console.log("Загрузка списка уроков...");
+                const response = await fetch('lessons/lessons.json');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const lessonsMeta = await response.json();
+                console.log("Уроки загружены:", lessonsMeta);
+                
+                const module1List = document.getElementById('lessons-list-module1');
+                module1List.innerHTML = '';
+                
+                lessonsMeta.forEach(lesson => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <a href="#" class="lesson-link" data-lesson-id="${lesson.id}">
+                            <span class="lesson-number">${lesson.id}</span>
+                            ${lesson.title}
+                        </a>
+                    `;
+                    module1List.appendChild(li);
+                });
+
+                // Добавляем обработчики
+                document.querySelectorAll('.lesson-link').forEach(link => {
+                    link.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        const lessonId = this.dataset.lessonId;
+                        
+                        if (!currentUser) {
+                            showLoginRequiredModal();
+                            return;
+                        }
+                        
+                        // Проверяем доступность урока
+                        const linkStyle = window.getComputedStyle(this);
+                        if (linkStyle.pointerEvents === 'none') {
+                            alert('❌ Сначала пройди тест предыдущего урока!');
+                            return;
+                        }
+                        
+                        loadLesson(lessonId);
+                    });
+                });
+
+            } catch (error) {
+                console.error("Ошибка загрузки списка уроков:", error);
+                document.getElementById('lessons-list-module1').innerHTML = `
+                    <li style="color: #ff9999; text-align: center;">
+                        ❌ Ошибка загрузки уроков<br>
+                        <small>Убедитесь, что папка lessons существует</small>
+                    </li>
+                `;
+            }
+        }
+
+        // Загрузка конкретного урока
+        async function loadLesson(lessonId) {
+            if (!currentUser) {
+                showLoginRequiredModal();
+                return;
+            }
+
+            try {
+                console.log(`Загрузка урока ${lessonId}...`);
+                
+                // Проверяем кэш
+                if (!lessonsCache[lessonId]) {
+                    const response = await fetch(`lessons/lesson${lessonId}.json`);
+                    
+                    if (!response.ok) {
+                        throw new Error(`Урок ${lessonId} не найден (${response.status})`);
+                    }
+                    
+                    const lessonData = await response.json();
+                    lessonsCache[lessonId] = lessonData;
+                    console.log(`Урок ${lessonId} загружен:`, lessonData.title);
+                }
+
+                const lesson = lessonsCache[lessonId];
+                
+                // Обновляем заголовки
+                document.getElementById('theory-title').innerHTML = lesson.title + ': Теория';
+                document.getElementById('practice-title').innerHTML = lesson.title + ': Практика';
+                
+                // Вставляем контент
+                document.getElementById('theory-body').innerHTML = lesson.theory;
+                
+                let practiceHTML = lesson.practice;
+                if (lesson.test && lesson.test.length > 0) {
+                    practiceHTML += createTestHTML(lessonId, lesson.test);
+                }
+                document.getElementById('practice-body').innerHTML = practiceHTML;
+                
+                // Обновляем активный пункт меню
+                document.querySelectorAll('.lesson-link').forEach(l => l.classList.remove('active'));
+                const activeLink = document.querySelector(`[data-lesson-id="${lessonId}"]`);
+                if (activeLink) {
+                    activeLink.classList.add('active');
+                }
+                
+                // Обновляем прогресс
+                const completedCount = Object.keys(testResults).length;
+                document.getElementById('progress-text').innerHTML = completedCount + '/30';
+                document.getElementById('progress-bar').style.width = (completedCount / 30 * 100) + '%';
+                
+                updateLessonAccess(lessonId);
+                switchTab('theory');
+                closeMobileMenu();
+
+            } catch (error) {
+                console.error("Ошибка загрузки урока:", error);
+                
+                // Показываем понятное сообщение об ошибке
+                const errorMessage = `
+                    <div style="text-align: center; padding: 40px; color: #e74c3c;">
+                        <h3>❌ Не удалось загрузить урок</h3>
+                        <p>${error.message}</p>
+                        <p style="margin-top: 20px; font-size: 14px; color: #666;">
+                            Проверьте:<br>
+                            1. Существует ли папка "lessons"<br>
+                            2. Есть ли файл lesson${lessonId}.json в этой папке
+                        </p>
+                    </div>
+                `;
+                
+                document.getElementById('theory-body').innerHTML = errorMessage;
+                document.getElementById('practice-body').innerHTML = errorMessage;
+            }
+        }
+
+        // Функция создания HTML теста
+        function createTestHTML(lessonId, questions) {
+            let html = `
+                <div class="test-section">
+                    <h3 style="color: var(--color-text); margin-bottom: 20px;">📝 Тест по теме</h3>
+                    <p style="margin-bottom: 20px;">Ответь на 5 вопросов, чтобы открыть следующий урок!</p>
+                    <div id="test-${lessonId}-questions">
+            `;
+            
+            questions.forEach((q, index) => {
+                html += `
+                    <div class="test-question">
+                        <p style="font-weight: bold; margin-bottom: 10px;">${index + 1}. ${q.question}</p>
+                        <div style="margin-left: 20px;">
+                `;
+                
+                q.options.forEach((opt, optIndex) => {
+                    html += `
+                        <div style="margin-bottom: 8px;">
+                            <label>
+                                <input type="radio" name="q${lessonId}-${index}" value="${optIndex}" 
+                                       ${testResults[lessonId] ? 'disabled' : ''}>
+                                ${opt}
+                            </label>
+                        </div>
+                    `;
+                });
+                
+                html += `</div></div>`;
+            });
+            
+            html += `
+                    </div>
+                    ${!testResults[lessonId] ? 
+                        '<button onclick="checkTest(' + lessonId + ')" class="run-btn" style="background-color: var(--color-primary);">✅ Проверить тест</button>' : 
+                        '<div style="color: var(--color-primary); font-weight: bold;">✅ Тест пройден! Урок ' + (parseInt(lessonId) + 1) + ' открыт</div>'
+                    }
+                    <div id="test-${lessonId}-result" style="margin-top: 15px;"></div>
+                </div>
+            `;
+            
+            return html;
+        }
+
+        // Функция проверки теста
+        function checkTest(lessonId) {
+            if (!currentUser) {
+                showLoginRequiredModal();
+                return;
+            }
+            
+            const questions = lessonsCache[lessonId].test;
+            let correctCount = 0;
+            
+            for (let i = 0; i < questions.length; i++) {
+                const selected = document.querySelector(`input[name="q${lessonId}-${i}"]:checked`);
+                if (selected) {
+                    const answer = parseInt(selected.value);
+                    if (answer === questions[i].correct) {
+                        correctCount++;
+                    }
+                }
+            }
+            
+            const resultDiv = document.getElementById(`test-${lessonId}-result`);
+            
+            if (correctCount === questions.length) {
+                testResults[lessonId] = true;
+                localStorage.setItem('python_course_tests', JSON.stringify(testResults));
+                
+                saveProgress(lessonId);
+                
+                resultDiv.innerHTML = `
+                    <div style="padding: 15px; background-color: #2ecc71; color: white; border-radius: 4px;">
+                        ✅ Поздравляем! Ты ответил правильно на все вопросы!<br>
+                        Урок ${parseInt(lessonId) + 1} теперь доступен.
+                    </div>
+                `;
+                
+                updateLessonAccess(lessonId);
+                loadLesson(lessonId);
+            } else {
+                resultDiv.innerHTML = `
+                    <div style="padding: 15px; background-color: #e74c3c; color: white; border-radius: 4px;">
+                        ❌ Правильных ответов: ${correctCount} из ${questions.length}. Попробуй еще раз!
+                    </div>
+                `;
+            }
+        }
+
+        // Функция обновления доступа к урокам
+        function updateLessonAccess(currentLessonId) {
+            if (!currentUser) return;
+            
+            const currentId = parseInt(currentLessonId);
+            
+            document.querySelectorAll('.lesson-link').forEach(link => {
+                const lessonId = parseInt(link.dataset.lessonId);
+                
+                if (lessonId === 1) {
+                    link.style.opacity = '1';
+                    link.style.pointerEvents = 'auto';
+                    link.title = '';
+                    const existingLock = link.querySelector('.lock-icon');
+                    if (existingLock) existingLock.remove();
+                    return;
+                }
+                
+                const prevLessonPassed = testResults[lessonId - 1];
+                
+                if (prevLessonPassed || lessonId <= currentId) {
+                    link.style.opacity = '1';
+                    link.style.pointerEvents = 'auto';
+                    link.title = '';
+                    const existingLock = link.querySelector('.lock-icon');
+                    if (existingLock) existingLock.remove();
+                } else {
+                    link.style.opacity = '0.5';
+                    link.style.pointerEvents = 'none';
+                    link.title = '❌ Пройди тест предыдущего урока';
+                    
+                    if (!link.querySelector('.lock-icon')) {
+                        const lockSpan = document.createElement('span');
+                        lockSpan.className = 'lock-icon';
+                        lockSpan.innerHTML = ' 🔒';
+                        link.appendChild(lockSpan);
+                    }
+                }
+            });
+        }
+
+        // Функция сброса прогресса
+        function resetProgress() {
+            if (!currentUser) {
+                showLoginRequiredModal();
+                return;
+            }
+            
+            if (confirm('Сбросить весь прогресс тестов?')) {
+                localStorage.removeItem('python_course_tests');
+                Object.keys(testResults).forEach(key => delete testResults[key]);
+                
+                db.collection('users').doc(currentUser.uid).update({
+                    testResults: {}
+                }).catch(error => console.error("Error resetting progress:", error));
+                
+                loadLesson('1');
+            }
+        }
+
+        // Функции для модальных окон
+        function showLoginModal() {
+            document.getElementById('login-modal').style.display = 'block';
+            closeLoginRequiredModal();
+            closeMobileMenu();
+        }
+
+        function showRegisterModal() {
+            document.getElementById('register-modal').style.display = 'block';
+            closeLoginRequiredModal();
+            closeMobileMenu();
+        }
+
+        function closeModals() {
+            document.getElementById('login-modal').style.display = 'none';
+            document.getElementById('register-modal').style.display = 'none';
+            document.getElementById('login-error').innerHTML = '';
+            document.getElementById('register-error').innerHTML = '';
+        }
+
+        function showLoginRequiredModal() {
+            document.getElementById('login-required-modal').style.display = 'block';
+            closeMobileMenu();
+        }
+
+        function closeLoginRequiredModal() {
+            document.getElementById('login-required-modal').style.display = 'none';
+        }
+
+        // Регистрация
+        function register() {
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            
+            if (!name || !email || !password) {
+                document.getElementById('register-error').innerHTML = 'Заполните все поля!';
+                return;
+            }
+            
+            if (password.length < 6) {
+                document.getElementById('register-error').innerHTML = 'Пароль должен быть минимум 6 символов';
+                return;
+            }
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    return userCredential.user.updateProfile({
+                        displayName: name
+                    }).then(() => {
+                        return db.collection('users').doc(userCredential.user.uid).set({
+                            name: name,
+                            email: email,
+                            testResults: {},
+                            createdAt: new Date()
+                        });
+                    });
+                })
+                .then(() => {
+                    closeModals();
+                    updateUserUI();
+                })
+                .catch((error) => {
+                    document.getElementById('register-error').innerHTML = error.message;
+                });
+        }
+
+        // Вход
+        function login() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            if (!email || !password) {
+                document.getElementById('login-error').innerHTML = 'Заполните все поля!';
+                return;
+            }
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    // Добавляем запись о последнем входе для админ-панели
+                    db.collection('users').doc(userCredential.user.uid).update({
+                        lastLogin: new Date()
+                    }).catch(() => {});
+                    closeModals();
+                    updateUserUI();
+                })
+                .catch((error) => {
+                    document.getElementById('login-error').innerHTML = error.message;
+                });
+        }
+
+        // Выход
+        function logout() {
+            auth.signOut().then(() => {
+                currentUser = null;
+                updateUserUI();
+                localStorage.removeItem('python_course_tests');
+                showRestrictedContent();
+                closeMobileMenu();
+            });
+        }
+
+        // Показать заглушку для неавторизованных
+        function showRestrictedContent() {
+            const restrictedHTML = `
+                <div class="restricted-content">
+                    <h2>🔒 Доступ к урокам ограничен</h2>
+                    <p>Чтобы начать обучение, пожалуйста, войдите или зарегистрируйтесь</p>
+                    <button onclick="showLoginModal()" class="run-btn" style="background-color: var(--color-orange);">🔑 Войти</button>
+                    <button onclick="showRegisterModal()" class="run-btn" style="background-color: var(--color-primary);">📝 Регистрация</button>
+                </div>
+            `;
+            
+            document.getElementById('theory-body').innerHTML = restrictedHTML;
+            document.getElementById('practice-body').innerHTML = restrictedHTML;
+            document.getElementById('theory-title').innerHTML = 'Добро пожаловать!';
+            document.getElementById('practice-title').innerHTML = 'Добро пожаловать!';
+            
+            document.getElementById('progress-container').style.display = 'none';
+            document.getElementById('reset-btn').style.display = 'none';
+        }
+
+        // Обновление интерфейса пользователя
+        function updateUserUI() {
+            const user = auth.currentUser;
+            
+            if (user) {
+                currentUser = user;
+                document.getElementById('auth-buttons').style.display = 'none';
+                document.getElementById('user-info').style.display = 'flex';
+                document.getElementById('user-name').textContent = user.displayName || user.email.split('@')[0] || 'Пользователь';
+                document.getElementById('user-email').textContent = user.email;
+                document.getElementById('progress-container').style.display = 'block';
+                document.getElementById('reset-btn').style.display = 'block';
+                
+                loadUserProgress(user.uid);
+                loadLessonsList(); // Загружаем список уроков
+            } else {
+                currentUser = null;
+                document.getElementById('auth-buttons').style.display = 'block';
+                document.getElementById('user-info').style.display = 'none';
+                document.getElementById('progress-container').style.display = 'none';
+                document.getElementById('reset-btn').style.display = 'none';
+                
+                showRestrictedContent();
+            }
+        }
+
+        // Загрузка прогресса пользователя
+        async function loadUserProgress(userId) {
+            try {
+                const doc = await db.collection('users').doc(userId).get();
+                if (doc.exists) {
+                    const userData = doc.data();
+                    if (userData.testResults) {
+                        Object.keys(userData.testResults).forEach(key => {
+                            testResults[key] = userData.testResults[key];
+                        });
+                        localStorage.setItem('python_course_tests', JSON.stringify(testResults));
+                        
+                        const lastLesson = Object.keys(testResults).pop() || '1';
+                        updateLessonAccess(parseInt(lastLesson));
+                    }
+                }
+            } catch (error) {
+                console.error("Error loading progress:", error);
+            }
+        }
+
+        // Сохранение прогресса
+        async function saveProgress(lessonId) {
+            if (currentUser) {
+                try {
+                    await db.collection('users').doc(currentUser.uid).update({
+                        [`testResults.${lessonId}`]: true
+                    });
+                } catch (error) {
+                    console.error("Error saving progress:", error);
+                }
+            }
+        }
+
+        // Следим за состоянием аутентификации
+        auth.onAuthStateChanged((user) => {
+            updateUserUI();
+        });
+
+        // Загружаем первый урок (если пользователь уже авторизован)
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                loadLessonsList().then(() => {
+                    // Проверяем, есть ли сохраненный прогресс
+                    const lastLesson = Object.keys(testResults).pop() || '1';
+                    loadLesson(lastLesson);
+                });
+            }
+        });
+
+        // Закрытие модальных окон при клике вне их
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                closeModals();
+                closeLoginRequiredModal();
+            }
+        }
+    </script>
+</body>
+</html>
